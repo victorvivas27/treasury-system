@@ -51,6 +51,15 @@ const createCaptureClone = (element: HTMLElement, width: number, height: number)
   clone.style.maxWidth = "none";
   clone.style.minHeight = `${height}px`;
   clone.style.height = "auto";
+  clone.style.boxSizing = "content-box";
+  clone.style.padding = "24px";
+  clone.style.margin = "0";
+
+  // Cloning restarts entrance animations; capture their final, visible state.
+  for (const item of [clone, ...clone.querySelectorAll<HTMLElement>("*")]) {
+    item.style.setProperty("animation", "none", "important");
+    item.style.setProperty("transition", "none", "important");
+  }
 
   clone.querySelectorAll<HTMLElement>(`[${DASHBOARD_CAPTURE_EXCLUDE_ATTR}]`)
     .forEach(excluded => { excluded.remove(); });
@@ -75,8 +84,6 @@ const createCaptureClone = (element: HTMLElement, width: number, height: number)
       scrollable.style.overflowY = "visible";
       scrollable.style.height = "auto";
       scrollable.style.maxHeight = "none";
-      scrollable.style.width = `${scrollable.scrollWidth}px`;
-      scrollable.style.maxWidth = "none";
     });
 
   const host = document.createElement("div");
@@ -115,15 +122,15 @@ export const captureElementAsPng = async (element: HTMLElement, fileName: string
     host = captureHost;
     await waitForPaint();
 
-    const pixelRatio = Math.min(2, Math.max(1, window.devicePixelRatio || 1));
+    const captureWidth = Math.ceil(Math.max(width + 48, clone.getBoundingClientRect().width, clone.scrollWidth));
+    const captureHeight = Math.ceil(Math.max(height + 48, clone.getBoundingClientRect().height, clone.scrollHeight));
+    const pixelRatio = 3;
     const dataUrl = await toPng(clone, {
       backgroundColor: getBackgroundColor(),
       cacheBust: true,
-      canvasHeight: height * pixelRatio,
-      canvasWidth: width * pixelRatio,
-      height,
+      height: captureHeight,
       pixelRatio,
-      width,
+      width: captureWidth,
     });
 
     downloadDataUrl(dataUrl, fileName);
@@ -133,9 +140,9 @@ export const captureElementAsPng = async (element: HTMLElement, fileName: string
   }
 };
 
-export const buildDashboardCaptureFileName = (date = new Date()) => {
+export const buildDashboardCaptureFileName = (date = new Date(), view?: string) => {
   const year = date.getFullYear();
   const month = String(date.getMonth() + 1).padStart(2, "0");
   const day = String(date.getDate()).padStart(2, "0");
-  return `dashboard-${year}-${month}-${day}.png`;
+  return `dashboard${view ? `-${view}` : ""}-${year}-${month}-${day}.png`;
 };

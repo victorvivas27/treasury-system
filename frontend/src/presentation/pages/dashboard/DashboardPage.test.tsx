@@ -139,8 +139,8 @@ describe("DashboardPage", () => {
     expect(cepaCard?.querySelector(".contribution-donut__chart > strong")).toHaveTextContent("75%");
     expect(solidarityCard?.querySelector(".contribution-donut__chart > strong"))
       .toHaveTextContent("50%");
-    expect(cepaCard).toHaveTextContent("Pagadas3");
-    expect(cepaCard).toHaveTextContent("Pendientes1");
+    expect(cepaCard).toHaveTextContent("Familias al día3");
+    expect(cepaCard).toHaveTextContent("Familias pendientes1");
     expect(cepaCard?.querySelector(".recharts-tooltip-wrapper")).not.toBeInTheDocument();
     expect(screen.getByRole("button", { name: "Movimientos", exact: true })).not.toHaveAttribute("aria-expanded");
     fireEvent.click(screen.getByRole("button", { name: "Movimientos", exact: true }));
@@ -167,7 +167,7 @@ describe("DashboardPage", () => {
     expect(screen.queryByText("Trazas de Tesorería")).not.toBeInTheDocument();
     expect(screen.queryByRole("button", { name: "Auditoría", exact: true })).not.toBeInTheDocument();
     fireEvent.click(screen.getByRole("button", { name: "Recaudación", exact: true }));
-    expect(screen.getByRole("heading", { name: "Cuota anual" })).toBeInTheDocument();
+    expect(screen.getByRole("heading", { name: "Cuota anual del curso" })).toBeInTheDocument();
     expect(screen.getByText("Cuota única")).toBeInTheDocument();
     expect(screen.getByText("Dos cuotas")).toBeInTheDocument();
     expect(screen.getByText("$140.000 de $210.000")).toBeInTheDocument();

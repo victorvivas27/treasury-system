@@ -4,7 +4,7 @@ import type { CSSProperties } from "react";
 import { Link } from "react-router-dom";
 import { FiActivity, FiCamera, FiCheckCircle, FiClock, FiDollarSign, FiLogIn, FiLogOut, FiPieChart, FiTrash2, FiUsers } from "react-icons/fi";
 import { IoBulbOutline } from "react-icons/io5";
-import { MdBoy, MdGirl, MdTransgender } from "react-icons/md";
+import { MdBoy, MdGirl, MdSchool, MdTransgender } from "react-icons/md";
 import { FcExpand } from "react-icons/fc";
 import {
   Cell, Pie, PieChart, ResponsiveContainer,
@@ -64,6 +64,11 @@ export const DashboardPage = () => {
   const [activityPage, setActivityPage] = useState(1);
   const [auditPage, setAuditPage] = useState(1);
   const [view, setView] = useState("general");
+  const incomes = useDashboardResource(resources.incomes, view === "incomes");
+  const incomeDetails = useMemo(() => [...(incomes.data ?? [])]
+    .filter(item => item.status === "ACTIVE")
+    .sort((a, b) => b.incomeDate.localeCompare(a.incomeDate) || b.id - a.id), [incomes.data]);
+  const incomeColumns = Math.min(3, Math.max(1, Math.ceil(incomeDetails.length / 5)));
   const load = useCallback(() => resources.summary.load(true), [resources]);
   useEffect(() => {
     if (!data) return;
@@ -137,14 +142,14 @@ export const DashboardPage = () => {
     setCapturing(true);
     setCaptureError("");
     try {
-      await captureElementAsPng(dashboardRef.current, buildDashboardCaptureFileName());
+      await captureElementAsPng(dashboardRef.current, buildDashboardCaptureFileName(new Date(), view));
     } catch (captureError) {
       console.error("No fue posible generar la captura del dashboard.", captureError);
       setCaptureError("No fue posible generar la captura del dashboard.");
     } finally {
       setCapturing(false);
     }
-  }, [capturing]);
+  }, [capturing, view]);
 
   return <><main ref={dashboardRef} className="business-dashboard" data-view={view} aria-busy={preparing}>
     <header className="business-dashboard__header">
@@ -154,10 +159,10 @@ export const DashboardPage = () => {
       </div>
       <div className="dashboard-header-actions">
       <span data-dashboard-capture-exclude="true">
-      <Button label={capturing ? "Capturando..." : "Capturar dashboard"}
+      <Button label={capturing ? "Capturando..." : "Capturar sección"}
         className="dashboard-capture-button" icon={<FiCamera aria-hidden="true" />}
         loading={capturing} disabled={loading || !data}
-        variant="secondary" size="small" ariaLabel="Capturar dashboard completo"
+        variant="secondary" size="small" ariaLabel="Capturar sección actual del dashboard"
         onClick={() => captureDashboard()} />
       </span>
       <button type="button" className="dashboard-suggestion-button"
@@ -189,7 +194,7 @@ export const DashboardPage = () => {
       <nav className="dashboard-views" aria-label="Vistas del dashboard">
         {[
           ["general", "General"], ["collection", "Recaudación"],
-          ["movements", "Movimientos"], ["expenses", "Egresos"],
+          ["movements", "Movimientos"], ["incomes", "Ingresos"], ["expenses", "Egresos"],
           ["course", "Eventos y curso"],
           ...(isAdmin ? [["audit", "Auditoría"]] : []),
         ].map(([id, label]) => <button key={id} type="button"
@@ -226,7 +231,7 @@ export const DashboardPage = () => {
         <div className="dashboard-course-cards">
         <article className="dashboard-gender-card" aria-label="Composición del curso">
           <header>
-            <i className="dashboard-gender-card__icon"><FiUsers aria-hidden="true" /></i>
+            <i className="dashboard-gender-card__icon"><MdSchool aria-hidden="true" /></i>
             <div><span>Alumnos activos</span>
               <small>Alumnos activos</small></div>
           </header>
@@ -262,7 +267,8 @@ export const DashboardPage = () => {
         <div className="dashboard-chart-column dashboard-chart-column--finance">
         <article className="dashboard-panel dashboard-panel--annual">
           <header><div className="dashboard-section-heading">
-            <i className="dashboard-panel-icon"><FiPieChart aria-hidden="true" /></i><div><h2>Cuota anual</h2>
+            <i className="dashboard-panel-icon"><FiPieChart aria-hidden="true" /></i><div><h2>Cuota anual del curso</h2>
+            <p>Dinero recaudado para el curso</p>
             </div>
             </div></header>
           <div id="dashboard-annual-quota" className="dashboard-section-content"
@@ -289,7 +295,7 @@ export const DashboardPage = () => {
                 </li>)}</ul>
               </div>
               <div className="annual-quota-progress">
-                <div><span>Recaudación</span>
+                <div><span>Avance del monto recaudado</span>
                   <strong>{money.format(data.quotas.collectedAmount)} de {money.format(
                     annualQuotaSummary.totalAmount)}</strong></div>
                 <div className="annual-quota-progress__track" role="progressbar"
@@ -305,6 +311,25 @@ export const DashboardPage = () => {
             </div>}
           </div></div>
         </article>
+
+        {view === "incomes" && <article className="dashboard-panel dashboard-panel--incomes">
+          <header><div className="dashboard-section-heading">
+            <i className="dashboard-panel-icon"><FiLogIn aria-hidden="true" /></i><div><h2>Ingresos por fecha</h2></div>
+          </div></header>
+          <div className="dashboard-section-content"><div>
+            {incomes.loading || (!incomes.data && !incomes.error) ? <p className="dashboard-empty">Cargando ingresos...</p>
+              : incomes.error ? <FeedbackState message="No fue posible cargar los ingresos." actionText="Reintentar" onRefresh={() => void resources.incomes.load(true)} />
+              : incomeDetails.length === 0 ? <p className="dashboard-empty">No hay ingresos activos.</p>
+              : <ul className="dashboard-expense-ledger dashboard-income-ledger" aria-label="Ingresos por fecha"
+                style={{ "--expense-columns": incomeColumns, "--expense-rows": Math.ceil(incomeDetails.length / incomeColumns) } as CSSProperties}>
+                {incomeDetails.map(item => <li key={item.id}>
+                  <time dateTime={item.incomeDate}>{new Date(`${item.incomeDate}T00:00:00`).toLocaleDateString("es-CL")}</time>
+                  <strong>{item.description}</strong><b>{money.format(item.amount)}</b>
+                </li>)}
+              </ul>}
+            <div className="dashboard-expense-actions"><Link to={`/tesoreria/ingresos?year=${year}`}>Más detalles</Link></div>
+          </div></div>
+        </article>}
 
         <article className="dashboard-panel dashboard-panel--distribution">
           <header><div className="dashboard-section-heading">
@@ -346,7 +371,8 @@ export const DashboardPage = () => {
         <article className="dashboard-panel dashboard-panel--wide dashboard-contributions">
           <header><div className="dashboard-section-heading">
             <i className="dashboard-panel-icon"><FiUsers aria-hidden="true" /></i><div>
-            <h2>Aportes del curso</h2></div>
+            <h2>Seguimiento de aportes</h2>
+            <p>Porcentaje de familias al día con cada aporte</p></div>
             </div></header>
           <div id="dashboard-course-contributions" className="dashboard-section-content"
             ><div>
@@ -545,17 +571,17 @@ const ContributionDonut = ({ title, paid, pending }: {
         </Pie>
         </PieChart>
       </ResponsiveContainer>
-      <strong>{percentage}%<small>pagado</small></strong>
+      <strong>{percentage}%<small>familias al día</small></strong>
     </div>
     <div className="contribution-donut__details"
       aria-label={`${paid} familias pagadas y ${pending} pendientes`}>
       <div className="contribution-donut__metric contribution-donut__metric--paid">
         <i aria-hidden="true" />
-        <span><small>Pagadas</small><strong>{paid}</strong></span>
+        <span><small>Familias al día</small><strong>{paid}</strong></span>
       </div>
       <div className="contribution-donut__metric contribution-donut__metric--pending">
         <i aria-hidden="true" />
-        <span><small>Pendientes</small><strong>{pending}</strong></span>
+        <span><small>Familias pendientes</small><strong>{pending}</strong></span>
       </div>
     </div>
   </article>;

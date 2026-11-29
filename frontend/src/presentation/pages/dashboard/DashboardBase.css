@@ -146,7 +146,7 @@
 .dashboard-event-profits { display: grid; gap: var(--space-4); }
 .dashboard-event-profit { position: relative; display: flex; align-items: start; gap: var(--space-3); padding-block: var(--space-3); border-bottom: 1px solid color-mix(in srgb, var(--border-color) 25%, transparent); }
 .dashboard-event-profit:last-child { border-bottom: 0; }
-.dashboard-event-profit__icon { color: var(--event-color, var(--color-accent)); }
+.dashboard-event-profit__icon { display: grid; place-items: center; width: 32px; height: 32px; flex: 0 0 auto; border-radius: var(--radius-control); background: var(--color-accent-soft); color: var(--event-color, var(--color-accent)); font-size: 20px; }
 .dashboard-event-profit__content { display: grid; flex: 1; min-width: 0; gap: var(--space-1); }
 .dashboard-event-profit h2 { margin: 0; font-size: var(--font-h3); overflow-wrap: anywhere; }
 .dashboard-event-profit strong { font-size: var(--font-size-xl); }

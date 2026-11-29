@@ -72,6 +72,7 @@ const createYearResources = (year: number) => ({
     return { overview, contributions };
   }),
   profits: createDashboardResource(() => repository.eventProfits(year)),
+  incomes: createDashboardResource(() => repository.listIncomes(year, { status: "ACTIVE" })),
 });
 const yearResources = new Map<number, ReturnType<typeof createYearResources>>();
 export const getDashboardResources = (year: number) => {
@@ -81,7 +82,7 @@ export const getDashboardResources = (year: number) => {
 export const birthdayResource = createDashboardResource(() => students.getBirthdays());
 export const boardMessageResource = createDashboardResource(() => repository.getBoardMessage());
 const resources = () => [birthdayResource, boardMessageResource,
-  ...[...yearResources.values()].flatMap(value => [value.summary, value.profits])];
+  ...[...yearResources.values()].flatMap(value => [value.summary, value.profits, value.incomes])];
 const defaultYear = () => Math.max(2026, Math.min(new Date().getFullYear(), 2035));
 let selectedYear = defaultYear();
 export const dashboardYear = { get: () => selectedYear, set: (year: number) => { selectedYear = year; } };
