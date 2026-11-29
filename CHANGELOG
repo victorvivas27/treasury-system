@@ -1,5 +1,12 @@
 # Changelog
 
+## [1.62.0](https://github.com/victorvivas27/treasury-system/compare/v1.61.0...v1.62.0) (2026-11-29)
+
+
+### Features
+
+* agregar sección de ingresos y mejorar captura de dashboard ([1ce23f8](https://github.com/victorvivas27/treasury-system/commit/1ce23f88a464dc93c17fe987bddbfea4d4a02e7c))
+
 ## [1.61.0](https://github.com/victorvivas27/treasury-system/compare/v1.60.0...v1.61.0) (2026-11-25)
 
 
