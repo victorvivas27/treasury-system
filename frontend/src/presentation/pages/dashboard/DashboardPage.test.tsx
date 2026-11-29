@@ -10,14 +10,15 @@ vi.mock("@/core/C-infra/repositories/alumno/AlumnoRepositoryImpl", () => ({
   }),
 }));
 
-const { dashboardOverview, contributionSummary, eventProfits, currentUser } = vi.hoisted(() => ({
+const { dashboardOverview, contributionSummary, eventProfits, listIncomes, currentUser } = vi.hoisted(() => ({
   dashboardOverview: vi.fn(), contributionSummary: vi.fn(), eventProfits: vi.fn(),
+  listIncomes: vi.fn(),
   currentUser: { rol: "ADMIN" },
 }));
 
 vi.mock("@/core/C-infra/repositories/treasury/TreasuryRepositoryImpl", () => ({
   TreasuryRepositoryImpl: vi.fn().mockImplementation(function () {
-    return { dashboardOverview, contributionSummary, eventProfits,
+    return { dashboardOverview, contributionSummary, eventProfits, listIncomes,
       getBoardMessage: vi.fn().mockResolvedValue({ heading: "De parte de la directiva",
         title: "Gracias por hacer equipo.", message: "Mensaje de la directiva",
         signature: "Con cariño,\nLa directiva del curso" }) };
@@ -68,7 +69,27 @@ describe("DashboardPage", () => {
     clearDashboardCache();
     vi.clearAllMocks();
     eventProfits.mockResolvedValue([]);
+    listIncomes.mockResolvedValue([]);
     currentUser.rol = "ADMIN";
+  });
+
+  it("incluye cuotas pagadas junto a otros ingresos sin mezclar identificadores", async () => {
+    dashboardOverview.mockResolvedValue({ ...overview, recentMovements: [
+      ...overview.recentMovements,
+      { id: 1, type: "CUOTA", description: "Cuota anual · Familia #3", amount: 35000,
+        date: "2026-07-21", status: "ACTIVE" },
+    ] });
+    contributionSummary.mockResolvedValue({ totalFamilies: 0 });
+    listIncomes.mockResolvedValue([{ id: 1, description: "Rifa escolar", amount: 100000,
+      incomeDate: "2026-07-20", status: "ACTIVE" }]);
+    render(<MemoryRouter><DashboardPage /></MemoryRouter>);
+    fireEvent.click(await screen.findByRole("button", { name: "Ingresos", exact: true }));
+    const list = await screen.findByRole("list", { name: "Ingresos por fecha" });
+    const rows = within(list).getAllByRole("listitem");
+    expect(rows).toHaveLength(2);
+    expect(rows[0]).toHaveTextContent("Cuota anual · Familia #3");
+    expect(rows[0]).toHaveTextContent("35.000");
+    expect(rows[1]).toHaveTextContent("Rifa escolar");
   });
 
   it("muestra todos los egresos por fecha sin numeración ni paginación", async () => {
