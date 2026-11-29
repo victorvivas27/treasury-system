@@ -4,13 +4,23 @@ import { useState } from "react";
 import type { CSSProperties } from "react";
 import { Pagination } from "@/shared/ui/pagination/Pagination";
 
-import { IoBalloonOutline } from "react-icons/io5";
+import { FiCalendar } from "react-icons/fi";
+import { MdFamilyRestroom } from "react-icons/md";
 
 import { getDashboardResources, useDashboardResource } from "./dashboardCache";
 const money = new Intl.NumberFormat("es-CL", {
   style: "currency", currency: "CLP", maximumFractionDigits: 0,
 });
 const date = new Intl.DateTimeFormat("es-CL", { day: "numeric", month: "short", year: "numeric" });
+
+const eventIcon = (name: string, eventDate: string) => {
+  const normalizedName = name.toLocaleLowerCase("es-CL");
+  if (normalizedName.includes("patria") || (normalizedName.includes("familia") && eventDate.slice(5, 7) === "09")) {
+    return <img src={`${import.meta.env.BASE_URL}chile-flag.svg`} alt="" width="24" height="16" />;
+  }
+  if (normalizedName.includes("familia")) return <MdFamilyRestroom aria-hidden="true" />;
+  return <FiCalendar aria-hidden="true" />;
+};
 
 export const EventProfitCards = ({ year }: { year: number }) => {
   const resource = getDashboardResources(year).profits;
@@ -27,7 +37,7 @@ export const EventProfitCards = ({ year }: { year: number }) => {
       <p>No hay eventos con distribución confirmada en {year}.</p> : profits.slice((currentPage - 1) * 4, currentPage * 4).map((event, index) =>
         <article key={event.id} className="dashboard-event-profit"
           style={{ "--event-index": index } as CSSProperties} aria-label={event.name}>
-          <span className="dashboard-event-profit__icon"><IoBalloonOutline aria-hidden="true" /></span>
+          <span className="dashboard-event-profit__icon">{eventIcon(event.name, event.eventDate)}</span>
           <div className="dashboard-event-profit__content">
             <span className="dashboard-event-profit__eyebrow">Evento cerrado</span>
             <h2><Link className="dashboard-card-link"

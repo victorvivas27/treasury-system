@@ -82,6 +82,10 @@
   animation-delay: calc(var(--expense-index, 0) * 95ms + 150ms);
 }
 
+.business-dashboard .dashboard-income-ledger li::before {
+  background: var(--color-success);
+}
+
 .business-dashboard .dashboard-expense-ledger li b {
   animation: expense-ledger-amount 420ms cubic-bezier(.2, .75, .25, 1) both;
   animation-delay: calc(var(--expense-index, 0) * 95ms + 100ms);

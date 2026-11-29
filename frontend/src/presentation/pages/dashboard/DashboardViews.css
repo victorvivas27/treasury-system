@@ -14,6 +14,7 @@
 .dashboard-expense-ledger time { grid-column:1/-1; color:var(--text-muted); font-size:11px; }
 .dashboard-expense-ledger strong { font-size:12px; font-weight:500; overflow-wrap:anywhere; }
 .dashboard-expense-ledger b { color:var(--color-error); font-size:13px; font-variant-numeric:tabular-nums; white-space:nowrap; }
+.dashboard-income-ledger b { color:var(--color-success); }
 .dashboard-collection-strip { grid-column:1/-1; display:flex; align-items:center; flex-wrap:wrap; gap:12px 24px; padding:12px 4px; border-top:1px solid var(--border-color); }
 .dashboard-collection-strip > div { display:grid; gap:4px; flex:1; }
 .dashboard-collection-strip span { color:var(--text-muted); font-size:11px; }
@@ -32,6 +33,7 @@
 .business-dashboard:not([data-view="general"]):not([data-view="collection"]) .dashboard-summary-group--money,
 .business-dashboard:not([data-view="general"]):not([data-view="collection"]) .dashboard-summary-group--fees { display:none; }
 .business-dashboard .dashboard-activity,
+.business-dashboard .dashboard-panel--incomes,
 .business-dashboard .dashboard-panel--distribution { grid-column:1/-1; }
 .business-dashboard .dashboard-summary-group .dashboard-kpi,
 .business-dashboard .dashboard-course-cards > article { background:transparent; border-radius:0; box-shadow:none; }

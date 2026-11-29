@@ -50,10 +50,14 @@ describe("captureElementAsPng", () => {
 
     expect(toPngMock).toHaveBeenCalledWith(capturedClone, expect.objectContaining({
       cacheBust: true,
-      height: 900,
-      width: 400,
+      pixelRatio: 3,
+      height: 948,
+      width: 448,
     }));
     expect(capturedClone?.querySelector("[data-dashboard-capture-exclude]")).toBeNull();
+    expect(capturedClone?.querySelector<HTMLElement>("[data-dashboard-capture-expand]")?.style.animation)
+      .toBe("none");
+    expect(toPngMock.mock.calls[0][1]).not.toHaveProperty("canvasWidth");
     expect(capturedClone?.querySelector<HTMLElement>("[data-dashboard-capture-expand]")?.style.overflowY)
       .toBe("visible");
     expect(root.querySelector("[data-dashboard-capture-expand]")).toBeNull();
@@ -94,5 +98,7 @@ describe("captureElementAsPng", () => {
 
   it("genera nombres de archivo con fecha local", () => {
     expect(buildDashboardCaptureFileName(new Date(2026, 8, 23))).toBe("dashboard-2026-09-23.png");
+    expect(buildDashboardCaptureFileName(new Date(2026, 8, 23), "collection"))
+      .toBe("dashboard-collection-2026-09-23.png");
   });
 });
