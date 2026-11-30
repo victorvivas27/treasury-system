@@ -65,9 +65,13 @@ export const DashboardPage = () => {
   const [auditPage, setAuditPage] = useState(1);
   const [view, setView] = useState("general");
   const incomes = useDashboardResource(resources.incomes, view === "incomes");
-  const incomeDetails = useMemo(() => [...(incomes.data ?? [])]
-    .filter(item => item.status === "ACTIVE")
-    .sort((a, b) => b.incomeDate.localeCompare(a.incomeDate) || b.id - a.id), [incomes.data]);
+  const incomeDetails = useMemo(() => [
+    ...(incomes.data ?? []).filter(item => item.status === "ACTIVE").map(item => ({
+      key: `income-${item.id}`, date: item.incomeDate, description: item.description, amount: item.amount,
+    })),
+    ...(data?.recentMovements ?? []).filter(item => item.type === "CUOTA" && item.status === "ACTIVE")
+      .map(item => ({ key: `fee-${item.id}`, date: item.date, description: item.description, amount: item.amount })),
+  ].sort((a, b) => b.date.localeCompare(a.date) || a.key.localeCompare(b.key)), [incomes.data, data]);
   const incomeColumns = Math.min(3, Math.max(1, Math.ceil(incomeDetails.length / 5)));
   const load = useCallback(() => resources.summary.load(true), [resources]);
   useEffect(() => {
@@ -322,8 +326,8 @@ export const DashboardPage = () => {
               : incomeDetails.length === 0 ? <p className="dashboard-empty">No hay ingresos activos.</p>
               : <ul className="dashboard-expense-ledger dashboard-income-ledger" aria-label="Ingresos por fecha"
                 style={{ "--expense-columns": incomeColumns, "--expense-rows": Math.ceil(incomeDetails.length / incomeColumns) } as CSSProperties}>
-                {incomeDetails.map(item => <li key={item.id}>
-                  <time dateTime={item.incomeDate}>{new Date(`${item.incomeDate}T00:00:00`).toLocaleDateString("es-CL")}</time>
+                {incomeDetails.map(item => <li key={item.key}>
+                  <time dateTime={item.date}>{new Date(`${item.date}T00:00:00`).toLocaleDateString("es-CL")}</time>
                   <strong>{item.description}</strong><b>{money.format(item.amount)}</b>
                 </li>)}
               </ul>}
@@ -565,7 +569,7 @@ const ContributionDonut = ({ title, paid, pending }: {
     <div className="contribution-donut__chart">
       <ResponsiveContainer width="100%" height="100%">
         <PieChart margin={{ top: 2, right: 2, bottom: 2, left: 2 }}>
-          <Pie data={chartData} dataKey="value" nameKey="name" innerRadius="62%"
+          <Pie data={chartData} dataKey="value" nameKey="name" innerRadius="70%"
           outerRadius="88%" paddingAngle={2}>
           {chartData.map(item => <Cell key={item.name} fill={item.color} />)}
         </Pie>

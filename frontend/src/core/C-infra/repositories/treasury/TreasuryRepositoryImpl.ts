@@ -4,7 +4,7 @@ import type { ContributionConfig, ContributionFilters,
   ContributionType } from "@/core/A-domain/entities/treasury/Treasury";
 import type { ExpenseFilters, ExpensePayload } from "@/core/A-domain/entities/treasury/Treasury";
 import type { ExpenseDocument } from "@/core/A-domain/entities/treasury/Treasury";
-import type { IncomeFilters, IncomePayload } from "@/core/A-domain/entities/treasury/Treasury";
+import type { IncomeFilters, IncomePayload, TreasuryIncome } from "@/core/A-domain/entities/treasury/Treasury";
   import type { EventProfit, EventSettlement, SchoolEvent, SchoolEventOption,
     TreasuryDashboardOverview } from "@/core/A-domain/entities/treasury/Treasury";
 import type { ITreasuryRepository } from "@/core/A-domain/repository/treasury/ITreasuryRepository";
@@ -168,8 +168,8 @@ export class TreasuryRepositoryImpl implements ITreasuryRepository {
     return (await apiClient.get(`${this.baseUrl}/resumen-financiero`,
       { params: { year } })).data;
   }
-  async listIncomes(year: number, filters: IncomeFilters = {}) {
-    return (await apiClient.get(`${this.baseUrl}/ingresos`,
+  async listIncomes(year: number, filters: IncomeFilters = {}): Promise<TreasuryIncome[]> {
+    return (await apiClient.get<TreasuryIncome[]>(`${this.baseUrl}/ingresos`,
       { params: { year, ...filters } })).data;
   }
   async getIncome(id: number) {
