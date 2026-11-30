@@ -1,5 +1,14 @@
 # Changelog
 
+## [1.63.0](https://github.com/victorvivas27/treasury-system/compare/v1.62.0...v1.63.0) (2026-11-30)
+
+
+### Features
+
+* agregar manejo de ingresos y cuotas en el dashboard ([ea36c64](https://github.com/victorvivas27/treasury-system/commit/ea36c644b4b0a8341c2eef21a597fd006b5f5e7e))
+* mejorar la gestión de ingresos y estilos en el dashboard ([dc4d454](https://github.com/victorvivas27/treasury-system/commit/dc4d4543b25a49cd868e477665f1045233557e0d))
+* mejorar la gestión de ingresos y estilos en el dashboard ([61fd2d8](https://github.com/victorvivas27/treasury-system/commit/61fd2d8625e2c1708300a09a68b088e72e8dcb49))
+
 ## [1.62.0](https://github.com/victorvivas27/treasury-system/compare/v1.61.0...v1.62.0) (2026-11-29)
 
 
