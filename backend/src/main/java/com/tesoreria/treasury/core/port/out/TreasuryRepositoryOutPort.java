@@ -45,6 +45,8 @@ public interface TreasuryRepositoryOutPort {
 
     List<FeePayment> findActivePaymentsByObligationIds(List<Long> obligationIds);
 
+    List<FeePayment> findActivePaymentsBetween(java.time.LocalDate from, java.time.LocalDate until);
+
     boolean hasActivePaymentForPlan(Long planId);
 
     void deletePaymentsByPlan(Long planId);

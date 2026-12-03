@@ -1,6 +1,9 @@
 packages:
   - '.'
 
+allowBuilds:
+  core-js: false
+
 minimumReleaseAgeExclude:
   - '@types/node@26.3.0'
 

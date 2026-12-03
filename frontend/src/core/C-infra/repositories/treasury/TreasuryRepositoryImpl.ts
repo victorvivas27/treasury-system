@@ -15,6 +15,11 @@ import type { BoardMessageContent } from "@/core/A-domain/entities/treasury/Boar
 export class TreasuryRepositoryImpl implements ITreasuryRepository {
   private readonly baseUrl = "/tesoreria";
 
+  async annualFinancialReport(year: number, cutoff?: string) {
+    return (await apiClient.get<import("@/core/A-domain/entities/treasury/AnnualFinancialReport").AnnualFinancialReport>(
+      `${this.baseUrl}/informe-financiero-anual`, { params: { year, cutoff: cutoff || undefined } })).data;
+  }
+
   async getBoardMessage(): Promise<BoardMessageContent> {
     return (await apiClient.get<BoardMessageContent>(
       `${this.baseUrl}/configuracion-general/mensaje-directiva`)).data;

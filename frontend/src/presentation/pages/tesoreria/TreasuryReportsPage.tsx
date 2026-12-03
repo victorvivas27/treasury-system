@@ -4,6 +4,7 @@ import type { TreasuryReport, TreasuryReportType }
 import { TreasuryUseCases } from "@/core/B-application/use-cases/treasury/TreasuryUseCases";
 import { TreasuryRepositoryImpl } from "@/core/C-infra/repositories/treasury/TreasuryRepositoryImpl";
 import { Button } from "@/shared/ui/button/Button";
+import { AnnualFinancialReportView } from "./AnnualFinancialReportView";
 
 import "./AnnualFeesPage.css";
 
@@ -28,6 +29,7 @@ export const TreasuryReportsPage = () => {
       <p className="treasury-page__eyebrow">Tesorería</p><h1>Reportes</h1>
       <p>Consulta familias al día, con deuda y estados específicos de cuotas.</p>
     </header>
+    <AnnualFinancialReportView />
     <section className="treasury-panel">
       <div className="treasury-filters">
         <input type="number" value={year} onChange={event => {

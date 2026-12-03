@@ -155,6 +155,12 @@ public class JpaTreasuryRepositoryAdapter implements TreasuryRepositoryOutPort {
     }
 
     @Override
+    public List<FeePayment> findActivePaymentsBetween(java.time.LocalDate from, java.time.LocalDate until) {
+        return payments.findByPaymentDateGreaterThanEqualAndPaymentDateLessThanAndAnnulledFalse(from, until)
+                .stream().map(this::payment).toList();
+    }
+
+    @Override
     public boolean hasActivePaymentForPlan(Long planId) {
         List<Long> ids = obligations.findByPlanIdOrderByDueDate(planId).stream()
                 .map(value -> Objects.requireNonNull(value.getId())).toList();

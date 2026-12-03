@@ -222,6 +222,11 @@ public class TreasuryService implements TreasuryUseCase {
     }
 
     @Override
+    public List<FeePayment> listActivePaymentsBetween(LocalDate from, LocalDate until) {
+        return repository.findActivePaymentsBetween(from, until);
+    }
+
+    @Override
     @Transactional
     @CacheEvict(value = CacheNames.TREASURY_DASHBOARD_OVERVIEW, key = TenantCacheKeys.ORGANIZATION_SCOPE)
     public FeePayment registerPayment(Long obligationId, LocalDate date, BigDecimal amount,

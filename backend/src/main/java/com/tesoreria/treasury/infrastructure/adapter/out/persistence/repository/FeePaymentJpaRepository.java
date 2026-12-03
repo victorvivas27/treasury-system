@@ -12,6 +12,9 @@ public interface FeePaymentJpaRepository extends JpaRepository<FeePaymentEntity,
 
     List<FeePaymentEntity> findByObligationIdInAndAnnulledFalse(Collection<Long> obligationIds);
 
+    List<FeePaymentEntity> findByPaymentDateGreaterThanEqualAndPaymentDateLessThanAndAnnulledFalse(
+            java.time.LocalDate from, java.time.LocalDate until);
+
     boolean existsByObligationIdInAndAnnulledFalse(Collection<Long> obligationIds);
 
     void deleteByObligationIdIn(Collection<Long> obligationIds);

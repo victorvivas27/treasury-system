@@ -30,6 +30,8 @@ public interface TreasuryUseCase {
 
     List<FeePayment> listActivePayments(int year);
 
+    List<FeePayment> listActivePaymentsBetween(LocalDate from, LocalDate until);
+
     FeePayment registerPayment(Long obligationId, LocalDate date, BigDecimal amount,
                                String user, String observations);
 
