@@ -9,8 +9,10 @@ import type {
   ExpenseDocument, ExpenseFilters, ExpensePayload, FinancialSummary, TreasuryExpense,
   IncomeFilters, IncomePayload, TreasuryIncome,
 } from "@/core/A-domain/entities/treasury/Treasury";
+import type { AnnualFinancialReport } from "@/core/A-domain/entities/treasury/AnnualFinancialReport";
 
 export interface ITreasuryRepository {
+  annualFinancialReport(year: number, cutoff?: string): Promise<AnnualFinancialReport>;
   listConfigs(): Promise<AnnualFeeConfig[]>;
   saveConfig(year: number, payload: AnnualFeeConfigPayload): Promise<AnnualFeeConfig>;
   listPlans(year: number): Promise<FamilyPlan[]>;

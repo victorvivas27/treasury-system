@@ -31,6 +31,9 @@ export class TreasuryUseCases {
   }
   annul(id: number, reason: string) { return this.repository.annul(id, reason); }
   dashboard(year: number) { return this.repository.dashboard(year); }
+  annualFinancialReport(year: number, cutoff?: string) {
+    return this.repository.annualFinancialReport(year, cutoff);
+  }
   reports(year: number, type: TreasuryReportType) {
     return this.repository.reports(year, type);
   }
