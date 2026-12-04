@@ -1,5 +1,18 @@
 # Changelog
 
+## [1.64.0](https://github.com/victorvivas27/treasury-system/compare/v1.63.0...v1.64.0) (2026-12-03)
+
+
+### Features
+
+* add annual course financial report ([68c72cd](https://github.com/victorvivas27/treasury-system/commit/68c72cd3ef51e29badfb981b5c86b0e38460d903))
+* incorporar resumen anual del curso ([d63769a](https://github.com/victorvivas27/treasury-system/commit/d63769a66385efe95c139599ff40a19720331ba7))
+
+
+### Bug Fixes
+
+* acknowledge blocked core-js install script ([f91a641](https://github.com/victorvivas27/treasury-system/commit/f91a6414279beb5a18279a636672869dbd5ecbf7))
+
 ## [1.63.0](https://github.com/victorvivas27/treasury-system/compare/v1.62.0...v1.63.0) (2026-11-30)
 
 
