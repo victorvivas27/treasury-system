@@ -50,5 +50,18 @@
 .annual-report__month-bars { display: grid; gap: .2rem; }
 .annual-report__month-bars span { display: block; height: .35rem; background: var(--color-accent); border-radius: 1rem; }
 .annual-report__month-bars span + span { background: var(--color-info); }
+.annual-report__extra { margin: 1rem 0; border-top: 1px solid var(--border-color); border-bottom: 1px solid var(--border-color); }
+.annual-report__extra summary { padding: .9rem 0; color: var(--color-accent); font-weight: 750; cursor: pointer; }
+.annual-report__extra summary:focus-visible { outline: 2px solid var(--color-accent); outline-offset: 3px; }
+.annual-report__extra .treasury-table-wrap { margin-bottom: 1rem; }
+.annual-report__method { color: var(--text-muted); font-size: .8rem; line-height: 1.5; }
+.annual-report__monthly { padding: .4rem 0; }
+.annual-report__month { padding: .7rem 0; }
+.annual-report__month-bars { gap: .35rem; }
+.annual-report__month-bars span { height: .65rem; }
+.annual-report__cepa { display: flex; flex-wrap: wrap; gap: 1.5rem; align-items: center; margin: 1rem 0; }
+.annual-report__cepa-chart { width: 10rem; height: 10rem; border-radius: 50%; display: grid; place-items: center; flex: none; }
+.annual-report__cepa-chart > span { display: grid; place-content: center; text-align: center; width: 6.6rem; height: 6.6rem; border-radius: 50%; background: var(--color-bg); }
+.annual-report__cepa-chart strong { font-size: 1.4rem; }
 @media (max-width: 600px) { .annual-report__header { min-height: 14rem; padding: 1.1rem; } .annual-report__header > div { max-width: 85%; } .annual-report__figures { grid-template-columns: 1fr; } .annual-report__figures div + div { border-left: 0; border-top: 1px solid var(--border-color); padding-left: 0; } .annual-report__year { font-size: 2.5rem; } .annual-report__filters label { flex: 1 1 9rem; } .annual-report__filters input { width: 100%; max-width: none; } }
 @media (max-width: 600px) { .annual-report__month { grid-template-columns: 5rem 1fr; } .annual-report__month small { grid-column: 1 / -1; text-align: left; } }

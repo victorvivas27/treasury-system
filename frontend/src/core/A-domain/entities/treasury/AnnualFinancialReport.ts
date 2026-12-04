@@ -16,5 +16,15 @@ export interface AnnualFinancialReport {
   courseTripExpenses: { date: string; description: string; amount: number }[];
   courseTripTotal: number;
   cepa: { currentFamilies: number; paid: number; notRecordedAsPaid: number };
-  movements: { date: string; type: string; category: string; income: number; expense: number }[];
+  community?: { students: number; boys: number; girls: number; other: number; guardians: number; families: number };
+  cepaDetail?: ContributionReport;
+  solidarity?: ContributionReport;
+  movements: { date: string; type: string; category: string; description?: string | null; income: number; expense: number; paymentMethod?: string | null; counterpart?: string | null; receiptNumber?: string | null; notes?: string | null }[];
+}
+
+export interface ContributionReport {
+  paidCount: number;
+  recordedTotal: number;
+  withoutAmount: number;
+  payments: { familyCode: string; guardian: string | null; student: string | null; date: string; amount: number | null }[];
 }
