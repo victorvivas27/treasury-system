@@ -1,5 +1,13 @@
 # Changelog
 
+## [1.65.0](https://github.com/victorvivas27/treasury-system/compare/v1.64.0...v1.65.0) (2026-12-04)
+
+
+### Features
+
+* enhance annual financial report generation with community details and movement grouping ([83bb5ab](https://github.com/victorvivas27/treasury-system/commit/83bb5ab4266bbf76566cb4078ef371426735bb2a))
+* enhance annual financial report generation with community details and movement grouping ([7448f93](https://github.com/victorvivas27/treasury-system/commit/7448f93958478576cabc702f1c6fa4b8b9a8bd76))
+
 ## [1.64.0](https://github.com/victorvivas27/treasury-system/compare/v1.63.0...v1.64.0) (2026-12-03)
 
 
