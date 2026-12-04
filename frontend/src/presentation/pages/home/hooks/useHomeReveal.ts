@@ -21,15 +21,25 @@ export const useHomeReveal = (refreshKey?: unknown) => {
       + '.public-home--member .home-community__photo-placeholder, '
       + '.public-home--member .home-community__board-carousel',
     )];
+    // Separate entry and exit boundaries: the animated translate must not
+    // immediately make its own observer toggle at the viewport edge.
     const scrollReveal = new IntersectionObserver(entries => {
-      entries.forEach(entry => entry.target.classList.toggle('is-scroll-visible', entry.isIntersecting));
-    }, { rootMargin: '-6% 0px -12% 0px', threshold: 0 });
+      entries.forEach(entry => {
+        if (entry.isIntersecting) entry.target.classList.add('is-scroll-visible');
+      });
+    }, { threshold: 0 });
+    const scrollReset = new IntersectionObserver(entries => {
+      entries.forEach(entry => {
+        if (!entry.isIntersecting) entry.target.classList.remove('is-scroll-visible');
+      });
+    }, { rootMargin: '120px 0px 120px 0px', threshold: 0 });
     scrollItems.forEach(item => {
       // Keep initially visible copy in place; animate the following blocks on entry.
       const bounds = item.getBoundingClientRect();
-      item.classList.toggle('is-scroll-visible', bounds.top < window.innerHeight * .88 && bounds.bottom > window.innerHeight * .06);
+      item.classList.toggle('is-scroll-visible', bounds.top < window.innerHeight && bounds.bottom > 0);
       item.classList.add(item.closest('.public-home--member') ? 'member-scroll-item' : 'home-scroll-item');
       scrollReveal.observe(item);
+      scrollReset.observe(item);
     });
     let scrollFrame = 0;
     const updateSections = () => {
@@ -104,6 +114,7 @@ export const useHomeReveal = (refreshKey?: unknown) => {
       sectionResize.disconnect();
       homeHeader?.style.removeProperty('--header-offset');
       scrollReveal.disconnect();
+      scrollReset.disconnect();
       scrollItems.forEach(item => item.classList.remove('home-scroll-item', 'member-scroll-item', 'is-scroll-visible'));
       cancelAnimationFrame(scrollFrame);
       sections.forEach(section => {

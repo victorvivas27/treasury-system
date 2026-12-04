@@ -12,10 +12,13 @@ export function HomeWelcome({ onReady, animateReady = true }: { onReady?: () => 
   useEffect(() => {
     if (!('IntersectionObserver' in window)) return;
     const observer = new IntersectionObserver(([entry]) => {
-      setVisible(entry.isIntersecting && entry.intersectionRatio >= .18);
-    }, { threshold: [0, .18], rootMargin: '0px 0px -5% 0px' });
-    if (section.current) observer.observe(section.current);
-    return () => observer.disconnect();
+      if (entry.isIntersecting) setVisible(true);
+    }, { threshold: 0 });
+    const reset = new IntersectionObserver(([entry]) => {
+      if (!entry.isIntersecting) setVisible(false);
+    }, { threshold: 0, rootMargin: '120px 0px 120px 0px' });
+    if (section.current) { observer.observe(section.current); reset.observe(section.current); }
+    return () => { observer.disconnect(); reset.disconnect(); };
   }, []);
   useEffect(() => {
     let active = true;
