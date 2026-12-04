@@ -233,7 +233,7 @@ export const HomeCommunity = () => {
       <div className="home-community__board-heading">
         <CommunityIcon file="Staff" name="staff" speed={.8} fallback={<FiUsers />} />
         <div><span className="home-community__eyebrow">03 / Directiva</span>
-          <h2>Representantes del curso</h2></div>
+          <h2>Representantes del curso</h2><p>Las personas que acompañan y representan a nuestra comunidad.</p></div>
       </div>
       <div className="home-community__board-carousel" role="region" aria-label="Integrantes de la directiva">
         <div className="home-community__board" ref={boardTrackRef} tabIndex={0}
@@ -241,7 +241,8 @@ export const HomeCommunity = () => {
             if (event.key === "ArrowLeft") { event.preventDefault(); moveBoard(-1); }
             if (event.key === "ArrowRight") { event.preventDefault(); moveBoard(1); }
           }}>
-          {boardSlots.map(slot => {
+          {[boardSlots.slice(0, 3), boardSlots.slice(3)].map((row, rowIndex) => <div className="home-community__board-row" key={rowIndex}>
+          {row.map(slot => {
           const member = board.find(item => item.role === slot.role && item.positionNumber === slot.position);
           const roleLabel = `${boardLabels[slot.role]}${slot.role === "PASTORAL" ? ` ${slot.position}` : ""}`;
           const key = `${slot.role}-${slot.position}`;
@@ -272,6 +273,7 @@ export const HomeCommunity = () => {
                 profileImageType: member.profileImageType, profileImageUrl: member.profileImageUrl }} />
               : <span className="user-avatar home-community__board-avatar is-empty" aria-hidden="true">
                 {roleLabel.charAt(0)}</span>}
+              <span className="home-community__board-role" aria-hidden="true">{roleLabel}</span>
               {expanded && <span className="home-community__board-selected" aria-hidden="true"><FiCheck /></span>}
             </button>
             <div id={`representative-${key}`} className="home-community__board-details"
@@ -284,6 +286,7 @@ export const HomeCommunity = () => {
             </div>
           </article>;
           })}
+          </div>)}
         </div>
         <div id="representative-mobile-details"
           className={`home-community__board-profile${selectedSlot ? ` is-${selectedSlot.role.toLowerCase()} is-selected` : ""}`} aria-live="polite">

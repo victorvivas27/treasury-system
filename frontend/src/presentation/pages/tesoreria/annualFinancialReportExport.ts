@@ -1,5 +1,50 @@
-import type { AnnualFinancialReport } from "@/core/A-domain/entities/treasury/AnnualFinancialReport";
-import { categoryLabel, explainCategories, formatReportMoney as money, reportMonths } from "./annualFinancialReportLabels";
+import type { AnnualFinancialReport, ContributionReport } from "@/core/A-domain/entities/treasury/AnnualFinancialReport";
+import { formatReportMoney as money, movementMetadata, possiblePreviousBalance, reportDate, reportMonths } from "./annualFinancialReportLabels";
+
+const contributionLines = (detail?: ContributionReport) => detail ? [
+  `Pagos registrados: ${detail.paidCount}. Total de montos registrados: ${money(detail.recordedTotal)}.${detail.withoutAmount ? ` Pagos sin monto: ${detail.withoutAmount}.` : ""}`,
+  ...(detail.payments.length ? detail.payments.map(item => `${item.guardian || item.familyCode || "Sin nombre registrado"} · ${item.student || "Estudiante no registrado"} · ${reportDate(item.date)} · ${item.amount == null ? "Monto no registrado" : money(item.amount)}`) : ["No hay pagos registrados hasta el corte."]),
+  "Pagos registrados por familia: el nombre corresponde al apoderado principal y no identifica necesariamente a quien pagó. Solo se incluyen familias actualmente activas; los montos no acreditan una entrega a terceros."
+] : ["Detalle no disponible."];
+
+const communityLines = (report: AnnualFinancialReport) => report.community ? [
+  `Estudiantes activos: ${report.community.students}. Niños: ${report.community.boys}. Niñas: ${report.community.girls}. Otro género o no especificado: ${report.community.other}.`,
+  `Apoderados registrados: ${report.community.guardians}. Familias registradas: ${report.community.families}.`,
+  "Datos actuales, no una matrícula histórica del año seleccionado."
+] : ["Datos de la comunidad no disponibles."];
+
+export function buildAnnualPlainText(report: AnnualFinancialReport) {
+  const rows = [
+    `NUESTRO AÑO EN NÚMEROS ${report.year}`,
+    `${report.course ? `Curso ${report.course}` : "Curso no disponible"} · Del 01/01/${report.year} al ${reportDate(report.cutoff)} · Emitido el ${reportDate(report.generatedOn)}`,
+    "", "NUESTRA COMUNIDAD", ...communityLines(report),
+    "", "RESUMEN DEL PERÍODO", `Recibido: ${money(report.income)}`, `Gastado: ${money(report.expense)}`,
+    `Diferencia del período: ${money(report.net)}`, "Saldo inicial y final: no verificados.",
+    "", "CUOTA DEL CURSO", ...(report.fees.configured ? [
+      `Cuotas registradas: ${money(report.fees.expected)}. Recibido durante el período: ${money(report.fees.received)} (${report.fees.paymentCount} pagos). Pendiente: ${money(report.fees.pending)}.`,
+      "El pendiente considera pagos anteriores al año; los ingresos generales incluyen pagos de otros planes recibidos en el período."
+    ] : ["No hay configuración de cuotas para este año."]),
+    "", "EVENTOS", ...(report.eventIncomes.length ? report.eventIncomes.map(item => `${reportDate(item.date)} · ${item.name}: ingreso vinculado ${money(item.income)}`) : ["No hay eventos registrados hasta el corte."]),
+    "", "RECAUDACIONES", ...(report.activities.length ? report.activities.map(item => `${item.name}: ingreso contabilizado ${money(item.income)}; gasto ${money(item.expense)}; diferencia ${money(item.net)}; cobros sin consolidar ${money(item.unposted)}.`) : ["No hay recaudaciones registradas."]),
+    "Los cobros sin consolidar no están incluidos en el ingreso general.",
+    "", "PASEO DEL CURSO", ...(report.courseTripExpenses.length ? report.courseTripExpenses.map(item => `${reportDate(item.date)} · ${item.description}: ${money(item.amount)}`) : ["No se identificaron gastos por las descripciones buscadas."]),
+    `Total identificado: ${money(report.courseTripTotal)}. Pueden existir gastos registrados con otras descripciones.`,
+    "", "INGRESOS Y GASTOS POR MES", ...report.months.map(item => `${reportMonths[item.month - 1]}: recibido ${money(item.income)}; gastado ${money(item.expense)}.`),
+    "", "DETALLE DE MOVIMIENTOS", ...(report.movements.length ? report.movements.map(item => `${reportDate(item.date)} · ${item.description || "Sin descripción"} · ${item.income ? `Recibido ${money(item.income)}` : `Gastado ${money(item.expense)}`}${movementMetadata(item) ? ` · ${movementMetadata(item)}` : ""}${item.income > 0 && possiblePreviousBalance(item.description, report.year) ? " · Posible saldo anterior: verificar comprobante; ya incluido en ingresos." : ""}`) : ["No hay movimientos registrados."]),
+    "", "CEPA", ...contributionLines(report.cepaDetail),
+    "", "CUOTA SOLIDARIA", ...contributionLines(report.solidarity),
+    "", "Los registros reflejan su estado actual. Una anulación posterior puede cambiar un informe histórico."
+  ];
+  return rows.join("\n");
+}
+
+export async function exportAnnualText(report: AnnualFinancialReport) {
+  const url = URL.createObjectURL(new Blob([buildAnnualPlainText(report)], { type: "text/plain;charset=utf-8" }));
+  try {
+    const link = document.createElement("a");
+    link.href = url; link.download = `resumen-curso-${report.year}-${report.cutoff}.txt`; link.click();
+  } finally { setTimeout(() => URL.revokeObjectURL(url), 1000); }
+}
 
 const lines = (r: AnnualFinancialReport) => [
   `Período: 01/01/${r.year} al ${r.cutoff.split("-").reverse().join("/")}`,
@@ -62,7 +107,7 @@ export async function buildAnnualPdf(report: AnnualFinancialReport) {
   pdf.setFontSize(24); pdf.text("El dinero, en perspectiva.", 20, 40);
   pdf.setFont("helvetica", "normal"); pdf.setFontSize(11); pdf.text(lines(report)[0], 20, 50);
   pdf.setDrawColor(204, 216, 213); pdf.line(20, 58, 190, 58);
-  pdf.setFontSize(12); pdf.text(pdf.splitTextToSize(`Durante este período recibimos ${money(report.income)} y gastamos ${money(report.expense)}. La diferencia fue ${money(report.net)}.`, 170), 20, 70);
+  pdf.setFontSize(12); pdf.text("Un vistazo a los movimientos registrados durante el período.", 20, 70);
   const metrics = [["DINERO RECIBIDO", money(report.income)], ["DINERO GASTADO", money(report.expense)], ["DIFERENCIA", money(report.net)]];
   metrics.forEach((metric, index) => {
     const x = 20 + index * 57;
@@ -78,40 +123,14 @@ export async function buildAnnualPdf(report: AnnualFinancialReport) {
   const ensureSpace = (height: number) => {
     if (y + height > 270) { addReportPage(); y = 25; }
   };
-  const section = (title: string, items: AnnualFinancialReport["incomeCategories"], kind: "ingreso" | "gasto") => {
-    ensureSpace(60);
-    pdf.setFont("helvetica", "bold"); pdf.setFontSize(19); pdf.text(title, 20, y); y += 10;
-    pdf.setFont("helvetica", "normal"); pdf.setFontSize(11);
-    const explanation = pdf.splitTextToSize(explainCategories(items, kind), 170);
-    pdf.text(explanation, 20, y); y += explanation.length * 5 + 5;
-    if (!items.length) { pdf.text("Sin movimientos registrados.", 20, y); y += 9; }
-    const max = Math.max(0, ...items.map(item => item.amount));
-    for (const item of items) {
-      ensureSpace(18);
-      pdf.setFont("helvetica", "bold"); pdf.setFontSize(11);
-      pdf.text(categoryLabel(item.name), 20, y); pdf.text(money(item.amount), 190, y, { align: "right" });
-      pdf.setFillColor(232, 240, 237); pdf.rect(20, y + 3, 170, 3, "F");
-      if (max > 0) { pdf.setFillColor(47, 128, 112); pdf.rect(20, y + 3, 170 * item.amount / max, 3, "F"); }
-      pdf.setFont("helvetica", "normal"); pdf.setFontSize(10);
-      pdf.text(`${item.count} ${item.count === 1 ? "movimiento" : "movimientos"}`, 20, y + 11); y += 17;
-    }
-    y += 8;
-  };
-  section("¿De dónde vino el dinero?", report.incomeCategories, "ingreso");
-  section("¿En qué se gastó el dinero?", report.expenseCategories, "gasto");
   ensureSpace(55);
   pdf.setFont("helvetica", "bold"); pdf.setFontSize(19); pdf.text("¿Cómo se movió el dinero?", 20, y); y += 10;
   pdf.setFont("helvetica", "normal"); pdf.setFontSize(11); pdf.text("Ingresos y gastos registrados por mes, en pesos.", 20, y); y += 12;
-  const monthlyMax = Math.max(0, ...report.months.flatMap(month => [month.income, month.expense]));
   for (const month of report.months) {
     ensureSpace(17);
     pdf.setFont("helvetica", "bold"); pdf.text(reportMonths[month.month - 1], 20, y);
     pdf.setFont("helvetica", "normal"); pdf.text(`Recibido ${money(month.income)}   ·   Gastado ${money(month.expense)}`, 190, y, { align: "right" });
-    if (monthlyMax > 0) {
-      pdf.setFillColor(47, 128, 112); pdf.rect(20, y + 3, 160 * month.income / monthlyMax, 2, "F");
-      pdf.setFillColor(211, 137, 99); pdf.rect(20, y + 6, 160 * month.expense / monthlyMax, 2, "F");
-    }
-    y += 17;
+    y += 10;
   }
   if (report.activities.length) {
     ensureSpace(35);
@@ -124,6 +143,10 @@ export async function buildAnnualPdf(report: AnnualFinancialReport) {
     if (y > 265) { addReportPage(); y = 20; }
     const activityNote = pdf.splitTextToSize("Los cobros sin consolidar no están incluidos en los ingresos de Tesorería.", 170);
     pdf.text(activityNote, 20, y); y += activityNote.length * 7 + 8;
+  } else {
+    ensureSpace(30);
+    pdf.setFont("helvetica", "bold"); pdf.setFontSize(15); pdf.text("Recaudaciones", 20, y); y += 9;
+    pdf.setFont("helvetica", "normal"); pdf.setFontSize(11); pdf.text("No hay recaudaciones registradas.", 20, y); y += 12;
   }
   const detailsPage = (title: string, paragraphs: string[]) => {
     pdf.setFont("helvetica", "normal"); pdf.setFontSize(12);
@@ -138,6 +161,7 @@ export async function buildAnnualPdf(report: AnnualFinancialReport) {
     }
     y += 5;
   };
+  detailsPage("Nuestra comunidad", communityLines(report));
   detailsPage("La cuota del curso", report.fees.configured ? [
     `Total de cuotas registradas: ${money(report.fees.expected)}`,
     `Dinero recibido: ${money(report.fees.received)} (${report.fees.paymentCount} pagos)`,
@@ -146,19 +170,18 @@ export async function buildAnnualPdf(report: AnnualFinancialReport) {
   ] : ["No hay configuración de cuotas para este año. Los ingresos generales pueden incluir pagos de planes de otros años."]);
   detailsPage("Ingresos por actividades", [
     "Ingresos transferidos a Tesorería y vinculados a cada evento. Un monto cero indica que no hay ingreso vinculado hasta el corte.",
-    ...(report.eventIncomes.length ? report.eventIncomes.map(event => `${event.name}: ${money(event.income)}`) : ["No hay eventos registrados hasta el corte."])
+    ...(report.eventIncomes.length ? report.eventIncomes.map(event => `${reportDate(event.date)} · ${event.name}: ${money(event.income)}`) : ["No hay eventos registrados hasta el corte."])
   ]);
   detailsPage("Gastos del paseo del curso", [
-    "Gastos con la descripción Paseo curso o Paseo del curso. Pueden existir otros con nombres diferentes.",
+    "Gastos identificados por Paseo de fin de año, Paseo curso o Paseo del curso. Pueden existir otros con nombres diferentes.",
     ...(report.courseTripExpenses.length ? report.courseTripExpenses.map(item => `${item.date.split("-").reverse().join("/")} · ${item.description}: ${money(item.amount)}`) : ["No se encontraron gastos con esas descripciones."]),
     `Total identificado: ${money(report.courseTripTotal)}`
   ]);
-  detailsPage("Aporte CEPA", [
-    "CEPA es un tercero. Los estados de aporte no se suman automáticamente al dinero del curso.",
-    `Familias actualmente registradas: ${report.cepa.currentFamilies}`,
-    `Con pago registrado hasta el corte: ${report.cepa.paid}. Sin pago registrado: ${report.cepa.notRecordedAsPaid}.`,
-    "El sistema no necesariamente registra el monto ni la entrega a CEPA. Estos estados no prueban un saldo o transferencia."
-  ]);
+  const possibleBalances = report.movements.filter(item => item.income > 0 && possiblePreviousBalance(item.description, report.year));
+  if (possibleBalances.length) detailsPage("Posible saldo del año anterior", ["Estos ingresos ya están incluidos en el total recibido. Verifica sus comprobantes antes de considerarlos saldo inicial.", ...possibleBalances.map(item => `${reportDate(item.date)} · ${item.description}: ${money(item.income)}`)]);
+  detailsPage("Detalle de movimientos", report.movements.length ? report.movements.map(item => `${reportDate(item.date)} · ${item.description || "Sin descripción"} · ${item.income ? `Recibido ${money(item.income)}` : `Gastado ${money(item.expense)}`}${movementMetadata(item) ? ` · ${movementMetadata(item)}` : ""}`) : ["No hay movimientos registrados."]);
+  detailsPage("Aporte CEPA", contributionLines(report.cepaDetail));
+  detailsPage("Cuota solidaria", contributionLines(report.solidarity));
   return pdf;
 }
 
@@ -199,38 +222,16 @@ export async function buildAnnualPptx(report: AnnualFinancialReport) {
   summary.addText("Dinero con el que comenzamos: no disponible\nDinero que quedó: no disponible", { x: 0.8, y: 4.3, w: 11.5, h: 1, fontSize: 20, color: "17333D" });
   summary.addNotes(note);
   summary.addText(note, { x: 0.8, y: 6, w: 11.5, h: 0.9, fontSize: 16 });
-  const categorySlides = (title: string, items: AnnualFinancialReport["incomeCategories"], kind: "ingreso" | "gasto") => {
-    const groups = items.length ? Array.from({ length: Math.ceil(items.length / 4) }, (_, i) => items.slice(i * 4, i * 4 + 4)) : [[]];
-    groups.forEach(group => {
+  const listSlides = (title: string, paragraphs: string[]) => {
+    const rows = paragraphs.length ? paragraphs : ["Sin datos registrados."];
+    for (let index = 0; index < rows.length; index += 5) {
       const slide = addReportSlide();
       slide.addText(title, { x: 0.7, y: 0.4, w: 12, h: 0.7, fontSize: 32, bold: true });
-      if (group.length && group.some(item => item.amount > 0)) {
-        slide.addChart(pptx.ChartType.bar, [{ name: "Monto", labels: group.map(item => categoryLabel(item.name)), values: group.map(item => item.amount) }],
-          { x: 0.7, y: 1.4, w: 7, h: 4.5, barDir: "bar", chartColors: ["2F8070"], showLegend: false, showValue: true, showLabel: true, valAxisMinVal: 0, catAxisLabelFontSize: 16, dataLabelPosition: "outEnd" });
-      }
-      slide.addText(group.length ? group.map(item => `${categoryLabel(item.name)}\n${money(item.amount)}`).join("\n\n") : "Sin movimientos registrados.",
-        { x: 8, y: 1.5, w: 4.5, h: 4.5, fontSize: 20, lineSpacingMultiple: 1.1 });
-      slide.addText(explainCategories(items, kind), { x: 0.8, y: 6.3, w: 11.5, h: 0.5, fontSize: 18, color: "536B70" });
-      slide.addNotes("Importes correspondientes a los movimientos registrados hasta la fecha de corte.");
-    });
-  };
-  categorySlides("¿De dónde vino el dinero?", report.incomeCategories, "ingreso");
-  categorySlides("¿En qué se gastó el dinero?", report.expenseCategories, "gasto");
-  for (let start = 0; start < report.months.length; start += 4) {
-    const slide = addReportSlide();
-    slide.addText("¿Cómo se movió el dinero?", { x: 0.7, y: 0.4, w: 12, h: 0.7, fontSize: 32, bold: true });
-    const rows = report.months.slice(start, start + 4).map(month =>
-      `${reportMonths[month.month - 1]}: recibido ${money(month.income)} · gastado ${money(month.expense)}`);
-    const monthGroup = report.months.slice(start, start + 4);
-    if (monthGroup.some(month => month.income > 0 || month.expense > 0)) {
-      const labels = monthGroup.map(month => reportMonths[month.month - 1]);
-      slide.addChart(pptx.ChartType.bar, [{ name: "Recibido", labels, values: monthGroup.map(month => month.income) },
-        { name: "Gastado", labels, values: monthGroup.map(month => month.expense) }],
-      { x: 0.7, y: 1.3, w: 7, h: 4.7, barDir: "bar", chartColors: ["2F8070", "D38963"], showLegend: true, showValue: true, valAxisMinVal: 0, catAxisLabelFontSize: 15 });
+      slide.addText(rows.slice(index, index + 5).join("\n\n"), { x: 0.8, y: 1.5, w: 11.7, h: 5, fontSize: 20, color: "17333D" });
     }
-    slide.addText(rows.join("\n\n"), { x: 8, y: 1.5, w: 4.5, h: 4.7, fontSize: 18, lineSpacingMultiple: 1.1 });
-    slide.addNotes("Los meses muestran los movimientos registrados hasta el corte; no representan el saldo disponible.");
-  }
+  };
+  listSlides("Nuestra comunidad", communityLines(report));
+  listSlides("Movimientos por mes", report.months.map(month => `${reportMonths[month.month - 1]}: recibido ${money(month.income)} ? gastado ${money(month.expense)}`));
   report.activities.forEach(activity => {
     const slide = addReportSlide();
     slide.addText("Recaudación", { x: 0.7, y: 0.4, w: 12, h: 0.6, fontSize: 32, bold: true });
@@ -240,6 +241,7 @@ export async function buildAnnualPptx(report: AnnualFinancialReport) {
     slide.addNotes("Los cobros sin consolidar no están incluidos en los ingresos de Tesorería.");
     slide.addText("Cobros sin consolidar: fuera del total de ingresos de Tesorería.", { x: 0.8, y: 6, w: 11.5, h: 0.6, fontSize: 18 });
   });
+  if (!report.activities.length) listSlides("Recaudaciones", ["No hay recaudaciones registradas."]);
   const detailSlides = (title: string, paragraphs: string[]) => {
     for (let index = 0; index < paragraphs.length; index += 4) {
       const slide = addReportSlide();
@@ -254,20 +256,19 @@ export async function buildAnnualPptx(report: AnnualFinancialReport) {
     "Las cuotas pendientes no son dinero disponible. El pendiente considera pagos anteriores al año."
   ] : ["No hay configuración de cuotas para este año; los ingresos pueden incluir pagos de otros planes."]);
   detailSlides("Ingresos por actividades", [
-    ...(report.eventIncomes.length ? report.eventIncomes.map(event => `${event.name}: ${money(event.income)}`) : ["No hay eventos registrados hasta el corte."]),
+    ...(report.eventIncomes.length ? report.eventIncomes.map(event => `${reportDate(event.date)} · ${event.name}: ${money(event.income)}`) : ["No hay eventos registrados hasta el corte."]),
     "Se muestran transferencias vinculadas al ingreso de Tesorería."
   ]);
   detailSlides("Gastos del paseo del curso", [
     `Total identificado: ${money(report.courseTripTotal)}`,
-    ...(report.courseTripExpenses.length ? report.courseTripExpenses.map(item => `${item.description}: ${money(item.amount)}`) : ["No se encontraron gastos con esas descripciones."]),
-    "Se buscan descripciones Paseo curso o Paseo del curso; pueden existir otros gastos."
+    ...(report.courseTripExpenses.length ? report.courseTripExpenses.map(item => `${reportDate(item.date)} · ${item.description}: ${money(item.amount)}`) : ["No se encontraron gastos con esas descripciones."]),
+    "Se buscan Paseo de fin de año, Paseo curso o Paseo del curso; pueden existir otros gastos."
   ]);
-  detailSlides("Aporte CEPA", [
-    `Familias actualmente registradas: ${report.cepa.currentFamilies}`,
-    `Pagado: ${report.cepa.paid} · Sin pago registrado: ${report.cepa.notRecordedAsPaid}`,
-    "Es un aporte de un tercero; estos estados no se suman automáticamente al curso.",
-    "No se puede verificar el monto ni una entrega a CEPA con estos estados."
-  ]);
+  const possibleBalances = report.movements.filter(item => item.income > 0 && possiblePreviousBalance(item.description, report.year));
+  if (possibleBalances.length) detailSlides("Posible saldo del año anterior", ["Ya incluido en el total recibido; verificar comprobantes.", ...possibleBalances.map(item => `${reportDate(item.date)} · ${item.description}: ${money(item.income)}`)]);
+  detailSlides("Detalle de movimientos", report.movements.length ? report.movements.map(item => `${reportDate(item.date)} · ${item.description || "Sin descripción"} · ${item.income ? `Recibido ${money(item.income)}` : `Gastado ${money(item.expense)}`}${movementMetadata(item) ? ` · ${movementMetadata(item)}` : ""}`) : ["No hay movimientos registrados."]);
+  detailSlides("Aporte CEPA", contributionLines(report.cepaDetail));
+  detailSlides("Cuota solidaria", contributionLines(report.solidarity));
   return pptx;
 }
 

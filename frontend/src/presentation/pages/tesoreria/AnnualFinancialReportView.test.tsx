@@ -22,10 +22,9 @@ it("muestra cifras del servidor y aclara que el saldo no está disponible", asyn
   expect(screen.getByRole("spinbutton", { name: "Año" })).toHaveValue(2024);
   expect(screen.getByText("Curso 4A")).toBeInTheDocument();
   fireEvent.click(screen.getByRole("button", { name: "Generar informe" }));
-  await waitFor(() => expect(screen.getByText(/no disponibles/i)).toBeInTheDocument());
+  await waitFor(() => expect(screen.getByText(/Dinero con el que comenzamos y dinero que quedó: no disponibles/i)).toBeInTheDocument());
   expect(screen.getAllByText(/15\.000/).length).toBeGreaterThan(0);
   expect(screen.getByText(/no es un saldo disponible/i)).toBeInTheDocument();
-  expect(screen.getByText("Ventas")).toBeInTheDocument();
-  expect(screen.getByText("Alimentación")).toBeInTheDocument();
-  expect(screen.getAllByText(/100,0% del total/)).toHaveLength(2);
+  expect(screen.queryByText(/categoría/i)).not.toBeInTheDocument();
+  expect(screen.getByText("Cuota solidaria")).toBeInTheDocument();
 });

@@ -1,25 +1,20 @@
 import { useEffect, useState } from "react";
-import type { AnnualFinancialReport } from "@/core/A-domain/entities/treasury/AnnualFinancialReport";
+import type { AnnualFinancialReport, ContributionReport } from "@/core/A-domain/entities/treasury/AnnualFinancialReport";
 import { TreasuryUseCases } from "@/core/B-application/use-cases/treasury/TreasuryUseCases";
 import { TreasuryRepositoryImpl } from "@/core/C-infra/repositories/treasury/TreasuryRepositoryImpl";
 import "./AnnualFinancialReportView.css";
-import { exportAnnualPdf, exportAnnualPptx } from "./annualFinancialReportExport";
-import { categoryLabel, explainCategories, formatReportMoney as money, reportMonths as months } from "./annualFinancialReportLabels";
+import { exportAnnualPdf, exportAnnualPptx, exportAnnualText } from "./annualFinancialReportExport";
+import { formatReportMoney as money, movementMetadata, possiblePreviousBalance, reportDate, reportMonths as months } from "./annualFinancialReportLabels";
 import { FiArrowDownLeft, FiArrowUpRight, FiBarChart2, FiFileText, FiTrendingUp } from "react-icons/fi";
 
 const repository = new TreasuryRepositoryImpl();
 const service = new TreasuryUseCases(repository);
 
-function CategoryBreakdown({ title, items, total, kind }: { title: string; items: AnnualFinancialReport["incomeCategories"]; total: number; kind: "ingreso" | "gasto" }) {
-  return <section className={`annual-report__breakdown annual-report__watermark annual-report__watermark--${kind}`}><h3>{title}</h3>
-    {items.length === 0 ? <p>No hay movimientos registrados para este período.</p> : <>
-      <p>{explainCategories(items, kind)} Los importes corresponden a los movimientos registrados hasta la fecha de corte.</p>
-      <ul>{items.map(item => <li key={item.name}>
-        <div className="annual-report__category"><span>{categoryLabel(item.name)}</span><strong>{money(item.amount)}</strong></div>
-        {total > 0 && <div className="annual-report__track" aria-hidden="true"><span style={{ width: `${Math.max(0, Math.min(100, item.amount / total * 100))}%` }} /></div>}
-        <small>{item.count} {item.count === 1 ? "movimiento" : "movimientos"}{total > 0 ? ` · ${(item.amount / total * 100).toFixed(1).replace(".", ",")}% del total` : ""}</small>
-      </li>)}</ul>
-    </>}
+function ContributionDetail({ title, detail }: { title: string; detail?: ContributionReport }) {
+  return <section className="annual-report__breakdown annual-report__watermark annual-report__watermark--activities"><h3>{title}</h3>
+    {!detail ? <p>Detalle no disponible.</p> : <><p><strong>{detail.paidCount} pagos registrados</strong> · Montos registrados: <strong>{money(detail.recordedTotal)}</strong>{detail.withoutAmount > 0 && ` · ${detail.withoutAmount} sin monto registrado`}</p>
+      {detail.payments.length ? <div className="treasury-table-wrap"><table><thead><tr><th>Apoderado principal / familia</th><th>Estudiante</th><th>Fecha</th><th>Monto</th></tr></thead><tbody>{detail.payments.map((item, index) => <tr key={index}><td>{item.guardian || item.familyCode || "Sin nombre registrado"}</td><td>{item.student || "No registrado"}</td><td>{reportDate(item.date)}</td><td>{item.amount == null ? "No registrado" : money(item.amount)}</td></tr>)}</tbody></table></div> : <p>No hay pagos registrados hasta la fecha de corte.</p>}
+      <small>El pago se registra por familia; el nombre corresponde a su apoderado principal y no identifica necesariamente a quien hizo el pago. Se muestran familias actualmente activas y pagos con fecha hasta el corte. El total suma solo montos registrados y no acredita una entrega a terceros.</small></>}
   </section>;
 }
 
@@ -72,11 +67,14 @@ export function AnnualFinancialReportView() {
     {report && <div className="annual-report__content" aria-live="polite">
       <div className="annual-report__overview"><div><p className="annual-report__eyebrow">01 / Nuestro año en cifras</p><h3>El dinero, en perspectiva.</h3>
       <p>Del 1 de enero al {report.cutoff.split("-").reverse().join("/")} · Emitido el {report.generatedOn.split("-").reverse().join("/")}</p></div><span className="annual-report__year">{report.year}</span></div>
-      <p className="annual-report__story">Durante este período recibimos <strong>{money(report.income)}</strong> y gastamos <strong>{money(report.expense)}</strong>. La diferencia entre lo recibido y lo gastado fue <strong>{money(report.net)}</strong>.</p>
       <div className="annual-report__figures"><div><span><FiArrowDownLeft aria-hidden="true" /> Dinero recibido</span><strong>{money(report.income)}</strong><small>Ingresos registrados</small></div><div><span><FiArrowUpRight aria-hidden="true" /> Dinero gastado</span><strong>{money(report.expense)}</strong><small>Egresos registrados</small></div><div><span><FiTrendingUp aria-hidden="true" /> Diferencia del período</span><strong>{money(report.net)}</strong><small>Ingresos menos egresos</small></div></div>
       <p className="annual-report__notice"><strong>Dinero con el que comenzamos y dinero que quedó: no disponibles.</strong> No existe un saldo de apertura verificado en este informe; la diferencia del período no es un saldo disponible.</p>
+      <section className="annual-report__breakdown annual-report__watermark annual-report__watermark--activities"><h3>Nuestra comunidad</h3>
+        {report.community ? <><div className="annual-report__figures"><div><span>Estudiantes activos</span><strong>{report.community.students}</strong></div><div><span>Apoderados registrados</span><strong>{report.community.guardians}</strong></div><div><span>Familias registradas</span><strong>{report.community.families}</strong></div></div>
+        <p>Niños: <strong>{report.community.boys}</strong> · Niñas: <strong>{report.community.girls}</strong> · Otro género o no especificado: <strong>{report.community.other}</strong>.</p><small>Estas cantidades corresponden a los registros actuales, no a una matrícula histórica del año seleccionado.</small></> : <p>Datos de la comunidad no disponibles.</p>}
+      </section>
       <section className="annual-report__breakdown annual-report__watermark annual-report__watermark--ingreso"><h3>¿Cómo terminó la cuota del curso?</h3>
-        {report.fees.configured ? <><p>De las cuotas registradas para el año, se recibieron {money(report.fees.received)} durante este período. Las cuotas pendientes no son dinero disponible.</p>
+        {report.fees.configured ? <><p>Las cuotas pendientes no son dinero disponible.</p>
           <div className="annual-report__figures"><div><span>Total de cuotas registradas</span><strong>{money(report.fees.expected)}</strong></div><div><span>Recibido</span><strong>{money(report.fees.received)}</strong><small>{report.fees.paymentCount} pagos</small></div><div><span>Diferencia por cobrar</span><strong>{money(report.fees.pending)}</strong></div></div>
           <small>El pendiente considera pagos del plan anteriores al corte, incluso si se hicieron antes de este año. Los ingresos generales también incluyen pagos de planes de otros años recibidos durante el período.</small></> : <p>No hay configuración de cuotas para este año. Los ingresos generales pueden incluir pagos de planes de otros años recibidos durante el período.</p>}
       </section>
@@ -84,35 +82,28 @@ export function AnnualFinancialReportView() {
         {report.eventIncomes.length ? <div className="treasury-table-wrap"><table><thead><tr><th>Actividad</th><th>Fecha</th><th>Ingreso al curso</th></tr></thead><tbody>{report.eventIncomes.map((event, index) => <tr key={`${event.name}-${index}`}><td>{event.name}</td><td>{event.date.split("-").reverse().join("/")}</td><td>{money(event.income)}</td></tr>)}</tbody></table></div> : <p>No hay eventos registrados hasta la fecha de corte.</p>}
       </section>
       <section className="annual-report__breakdown annual-report__watermark annual-report__watermark--gasto"><h3>¿Cuánto se gastó en el paseo del curso?</h3>
-        <p>Gastos cuya descripción contiene «Paseo curso» o «Paseo del curso». Pueden existir gastos del paseo con otra descripción que no aparezcan aquí.</p>
+        <p>Gastos identificados por su descripción: «Paseo de fin de año», «Paseo curso» o «Paseo del curso». Revisa las descripciones: pueden faltar gastos registrados con otro nombre.</p>
         {report.courseTripExpenses.length ? <div className="treasury-table-wrap"><table><thead><tr><th>Fecha</th><th>Descripción</th><th>Gasto</th></tr></thead><tbody>{report.courseTripExpenses.map((item, index) => <tr key={`${item.date}-${index}`}><td>{item.date.split("-").reverse().join("/")}</td><td>{item.description}</td><td>{money(item.amount)}</td></tr>)}</tbody><tfoot><tr><th colSpan={2}>Total identificado</th><th>{money(report.courseTripTotal)}</th></tr></tfoot></table></div> : <p>No se encontraron gastos con esas descripciones.</p>}
       </section>
-      <CategoryBreakdown title="¿De dónde vino el dinero?" items={report.incomeCategories} total={report.income} kind="ingreso" />
-      <CategoryBreakdown title="¿En qué se gastó el dinero?" items={report.expenseCategories} total={report.expense} kind="gasto" />
+      <section className="annual-report__breakdown annual-report__watermark annual-report__watermark--activities"><h3>Detalle de los movimientos</h3>
+        <p>Ingresos y egresos con su fecha, descripción y datos registrados.</p>
+        {report.movements.some(item => item.income > 0 && possiblePreviousBalance(item.description, report.year)) && <div className="annual-report__notice"><strong>Posible saldo del año anterior</strong><p>Estos ingresos mencionan saldo y el año anterior. Ya están incluidos en el dinero recibido; revisa sus comprobantes antes de considerarlos saldo inicial.</p><ul>{report.movements.filter(item => item.income > 0 && possiblePreviousBalance(item.description, report.year)).map((item, index) => <li key={index}>{reportDate(item.date)} · {item.description} · <strong>{money(item.income)}</strong></li>)}</ul></div>}
+        {report.movements.length ? <div className="treasury-table-wrap"><table><thead><tr><th>Fecha</th><th>Detalle</th><th>Recibido</th><th>Gastado</th></tr></thead><tbody>{report.movements.map((item, index) => <tr key={index}><td>{reportDate(item.date)}</td><td>{item.description || "Sin descripción"}{movementMetadata(item) && <><br /><small>{movementMetadata(item)}</small></>}</td><td>{item.income ? money(item.income) : "—"}</td><td>{item.expense ? money(item.expense) : "—"}</td></tr>)}</tbody></table></div> : <p>No hay movimientos registrados en este período.</p>}
+      </section>
       <section className="annual-report__watermark annual-report__watermark--activities"><h3>¿Qué recaudaciones se registraron?</h3>
       <p>Se muestran solo movimientos vinculados a una recaudación. Otros movimientos están incluidos en los totales generales.</p>
       {report.activities.length === 0 ? <p>No hay recaudaciones registradas para este año.</p> : <div className="treasury-table-wrap"><table><thead><tr><th>Recaudación</th><th>Ingreso contabilizado</th><th>Gasto</th><th>Diferencia</th><th>Cobros sin consolidar</th></tr></thead><tbody>{report.activities.map((activity, index) => <tr key={`${activity.name}-${index}`}><td>{activity.name}</td><td>{money(activity.income)}</td><td>{money(activity.expense)}</td><td>{money(activity.net)}</td><td>{money(activity.unposted)}</td></tr>)}</tbody></table><p>Los cobros sin consolidar no están incluidos en los ingresos de Tesorería mostrados arriba.</p></div>}
       </section><section className="annual-report__watermark annual-report__watermark--monthly"><h3>¿Cómo se movió el dinero durante el año?</h3>
       <p>La tabla muestra los movimientos registrados hasta la fecha de corte. Los meses sin movimientos aparecen con cero.</p>
-      {report.months.some(m => m.income > 0 || m.expense > 0) && <div className="annual-report__monthly" aria-label="Comparación mensual de ingresos y gastos">
-        <div className="annual-report__legend"><span>● Recibido</span><span>● Gastado</span></div>
-        {report.months.map(m => { const maximum = Math.max(...report.months.flatMap(item => [item.income, item.expense])); return <div className="annual-report__month" key={m.month}>
-          <strong>{months[m.month - 1]}</strong><div className="annual-report__month-bars" aria-hidden="true"><span style={{ width: `${m.income / maximum * 100}%` }} /><span style={{ width: `${m.expense / maximum * 100}%` }} /></div>
-          <small>Recibido {money(m.income)} · Gastado {money(m.expense)}</small></div>; })}
-      </div>}
-      <div className="treasury-table-wrap"><table><thead><tr><th>Mes</th><th>Dinero recibido</th><th>Dinero gastado</th></tr></thead><tbody>{report.months.map(m => <tr key={m.month}><td>{months[m.month - 1]}</td><td>{money(m.income)}</td><td>{money(m.expense)}</td></tr>)}</tbody></table></div>
+      <div className="treasury-table-wrap"><table><thead><tr><th>Mes</th><th>Recibido</th><th>Gastado</th></tr></thead><tbody>{report.months.map(m => <tr key={m.month}><td>{months[m.month - 1]}</td><td>{money(m.income)}</td><td>{money(m.expense)}</td></tr>)}</tbody></table></div>
       </section>
-      <p>{report.movementCount} movimientos registrados. Las recaudaciones se consideran mediante sus movimientos de tesorería, sin volver a sumar sus registros asociados.</p>
-      <p>Se muestran los registros que están activos al generar el informe; una anulación posterior al corte puede cambiar el resultado histórico. La consulta se limita a movimientos asociados al ejercicio seleccionado.</p>
-      <p>Este avance no incluye aún el detalle completo de actividades, conciliación ni anexos. Los archivos exportados contienen el resumen de cifras.</p>
-      <section className="annual-report__breakdown annual-report__watermark annual-report__watermark--activities"><h3>¿Cómo terminó el aporte CEPA?</h3>
-        <p>CEPA corresponde a un tercero. Los estados de aporte que se muestran aquí no se suman automáticamente al dinero del curso. El sistema no necesariamente registra su monto ni una transferencia a CEPA.</p>
-        <p>Entre las {report.cepa.currentFamilies} familias actualmente registradas: <strong>{report.cepa.paid} con aporte marcado como pagado</strong> y {report.cepa.notRecordedAsPaid} sin pago registrado hasta el corte.</p>
-        <small>La lista de familias y los estados reflejan los registros actuales; no prueban el saldo ni la entrega de fondos a CEPA.</small>
-      </section>
+      <p className="annual-report__method">Los registros reflejan su estado actual. Una anulación posterior puede cambiar un informe histórico. Las recaudaciones vinculadas no se suman dos veces.</p>
+      <ContributionDetail title="Aporte CEPA" detail={report.cepaDetail} />
+      <ContributionDetail title="Cuota solidaria" detail={report.solidarity} />
       <div className="annual-report__filters">
         <button type="button" disabled={exporting} onClick={() => void exportFile(exportAnnualPdf)}>Exportar resumen PDF</button>
         <button type="button" disabled={exporting} onClick={() => void exportFile(exportAnnualPptx)}>Exportar resumen PowerPoint</button>
+        <button type="button" disabled={exporting} onClick={() => void exportFile(exportAnnualText)}>Descargar datos en texto</button>
         <button type="button" disabled={exporting} onClick={() => window.print()}>Imprimir página</button>
       </div>
     </div>}
